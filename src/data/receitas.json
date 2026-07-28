@@ -1,0 +1,50 @@
+[
+  {
+    "id": "mousse-de-cafe",
+    "titulo": "Mousse de Café com 15 Calorias",
+    "descricao": "Uma sobremesa cremosa, gelada e super leve: apenas 15 calorias por porção, com o toque energético do café. Pronta em minutos no liquidificador.",
+    "categoria": "Sobremesa",
+    "tempoPreparo": "5 min + geladeira",
+    "porcoes": 2,
+    "calorias": 15,
+    "dificuldade": "Fácil",
+    "imagem": "https://images.unsplash.com/photo-1541599468348-e96984315921?auto=format&fit=crop&w=1200&q=80",
+    "fonte": "https://www.tudogostoso.com.br/noticias/mousse-de-cafe-com-apenas-15-calorias-e-a-receita-que-voce-ta-procurando-para-fazer-nessa-quarta-feira-a14645.htm",
+    "ingredientes": [
+      "100 g de gelo",
+      "6 g de café solúvel",
+      "100 ml de leite desnatado",
+      "Adoçante a gosto"
+    ],
+    "modoPreparo": [
+      "Coloque o gelo, o café solúvel, o leite desnatado e o adoçante no liquidificador ou mixer.",
+      "Bata tudo até obter uma mistura homogênea e cremosa.",
+      "Transfira para taças ou potinhos individuais.",
+      "Leve à geladeira para firmar e sirva bem gelado."
+    ]
+  },
+  {
+    "id": "brigadeiro-tradicional",
+    "titulo": "Brigadeiro Tradicional",
+    "descricao": "O clássico doce brasileiro: cremoso, brilhante e irresistível. Perfeito para festas ou para matar a vontade de chocolate.",
+    "categoria": "Doce",
+    "tempoPreparo": "20 min",
+    "porcoes": 20,
+    "calorias": 90,
+    "dificuldade": "Fácil",
+    "imagem": "https://images.unsplash.com/photo-1614088685112-0a760b71a3c8?auto=format&fit=crop&w=1200&q=80",
+    "fonte": "",
+    "ingredientes": [
+      "1 lata de leite condensado",
+      "1 colher de sopa de manteiga",
+      "4 colheres de sopa de chocolate em pó",
+      "Chocolate granulado para decorar"
+    ],
+    "modoPreparo": [
+      "Em uma panela, misture o leite condensado, a manteiga e o chocolate em pó.",
+      "Cozinhe em fogo médio, mexendo sempre, até desgrudar do fundo da panela.",
+      "Deixe esfriar, enrole em bolinhas e passe no granulado.",
+      "Coloque em forminhas de papel e sirva."
+    ]
+  }
+]

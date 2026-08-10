@@ -25,6 +25,8 @@ export default function RecipeForm({ onAdicionar, onFechar }) {
   const [campos, setCampos] = useState(vazia)
   const [ingredientes, setIngredientes] = useState([''])
   const [modoPreparo, setModoPreparo] = useState([''])
+  const [salvando, setSalvando] = useState(false)
+  const [erroSalvar, setErroSalvar] = useState(null)
 
   function atualizarCampo(e) {
     setCampos({ ...campos, [e.target.name]: e.target.value })
@@ -41,8 +43,9 @@ export default function RecipeForm({ onAdicionar, onFechar }) {
     setter(lista.filter((_, idx) => idx !== i))
   }
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault()
+    setErroSalvar(null)
 
     const receita = {
       id: slugify(campos.titulo) || `receita-${Date.now()}`,
@@ -61,7 +64,20 @@ export default function RecipeForm({ onAdicionar, onFechar }) {
       modoPreparo: modoPreparo.map((p) => p.trim()).filter(Boolean),
     }
 
-    onAdicionar(receita)
+    if (receita.ingredientes.length === 0 || receita.modoPreparo.length === 0) {
+      setErroSalvar('Informe ao menos um ingrediente e um passo do preparo.')
+      return
+    }
+
+    setSalvando(true)
+    try {
+      // onAdicionar grava na API; se falhar, lanca erro tratado aqui.
+      await onAdicionar(receita)
+    } catch (err) {
+      setErroSalvar(err.message || 'Falha ao salvar na API.')
+    } finally {
+      setSalvando(false)
+    }
   }
 
   return (
@@ -250,12 +266,25 @@ export default function RecipeForm({ onAdicionar, onFechar }) {
             </button>
           </div>
 
+          {erroSalvar && (
+            <div className="alert alert--erro">⚠️ {erroSalvar}</div>
+          )}
+
           <div className="form__actions">
-            <button type="button" className="btn btn--ghost" onClick={onFechar}>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={onFechar}
+              disabled={salvando}
+            >
               Cancelar
             </button>
-            <button type="submit" className="btn btn--primary">
-              Salvar receita
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={salvando}
+            >
+              {salvando ? 'Salvando…' : 'Salvar receita'}
             </button>
           </div>
         </form>

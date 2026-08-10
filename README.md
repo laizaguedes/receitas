@@ -1,12 +1,17 @@
 # 🍰 Sabor & Receitas
 
-Site de receitas construído em **React + Vite** que lê os dados de um arquivo
-**JSON** (com ingredientes, modo de preparo e imagens) e os exibe como um site
-web bonito e responsivo.
+Site de receitas construído em **React + Vite**. Os dados vêm de uma **API**
+(`receitas-api`), que por baixo fala com um **servidor MCP** que persiste as
+receitas no **Trello** (ou em JSON local, quando o Trello não está configurado).
 
-A ideia central é simples: **os dados ficam separados da interface**. Toda
-receita é apenas um objeto JSON — a aplicação se encarrega de transformar esses
-dados em cards, páginas de detalhe e listagens automaticamente.
+```
+Este frontend ──HTTP──▶ receitas-api (Next.js) ──MCP/stdio──▶ receitas-mcp-server ──▶ Trello
+```
+
+A ideia central continua: **os dados ficam separados da interface**. Toda
+receita é apenas um objeto JSON — agora servido pela API em vez de um arquivo
+estático. Se a API estiver fora do ar, o site cai automaticamente no JSON local
+([`src/data/receitas.json`](src/data/receitas.json)) e avisa na tela.
 
 ---
 
@@ -52,13 +57,12 @@ Cada receita segue este formato:
 }
 ```
 
-Para adicionar uma nova receita você tem duas opções:
-
-1. **Pelo site:** clique em **➕ Adicionar receita**, preencha o formulário e
-   depois use **⬇️ Baixar JSON** para exportar o arquivo atualizado.
-2. **Direto no código:** inclua um novo objeto no array de
-   [`src/data/receitas.json`](src/data/receitas.json) — a interface se atualiza
-   sozinha.
+Para adicionar uma nova receita, clique em **➕ Adicionar receita** e preencha o
+formulário: ao salvar, o site faz um `POST` na API, que grava a receita via MCP.
+A receita persiste — ao recarregar a página, ela continua lá (vem do `GET` da
+API). O acesso à API fica isolado em
+[`src/utils/api.js`](src/utils/api.js) (`listarReceitas`, `adicionarReceita`,
+`buscarReceita`, `removerReceita`).
 
 ---
 
@@ -78,7 +82,9 @@ receitas/
 │   │   ├── RecipeDetail.jsx     # página de detalhe
 │   │   └── RecipeForm.jsx       # formulário para adicionar receitas
 │   └── utils/
+│       ├── api.js               # 🔹 acesso a receitas-api (GET/POST/DELETE)
 │       └── download.js          # gera e baixa o arquivo JSON
+├── .env.example                 # VITE_API_URL
 └── README.md
 ```
 
@@ -86,13 +92,25 @@ receitas/
 
 ## 🚀 Como rodar
 
+Este frontend depende da **API** e do **servidor MCP** (pastas irmãs). Suba os
+três, nesta ordem:
+
 ```bash
-npm install
-npm run dev
+# 1. Compilar o servidor MCP
+cd ../receitas-mcp-server && npm install && npm run build
+
+# 2. Subir a API (porta 3001) — ela inicia o MCP sozinha
+cd ../receitas-api && npm install && npm run dev
+
+# 3. Subir este frontend (porta 5173)
+cd ../receitas && npm install && npm run dev
 ```
 
 Depois abra o endereço mostrado no terminal (normalmente
 http://localhost:5173).
+
+> A URL da API pode ser configurada em `.env` com `VITE_API_URL`
+> (veja `.env.example`). Sem isso, usa `http://localhost:3001`.
 
 ### Build de produção
 

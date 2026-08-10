@@ -1,26 +1,71 @@
-import { useState } from 'react'
-import receitasIniciais from './data/receitas.json'
+import { useState, useEffect } from 'react'
+import receitasFallback from './data/receitas.json'
 import RecipeCard from './components/RecipeCard.jsx'
 import RecipeDetail from './components/RecipeDetail.jsx'
 import RecipeForm from './components/RecipeForm.jsx'
 import { baixarJSON } from './utils/download.js'
+import {
+  listarReceitas,
+  adicionarReceita as apiAdicionar,
+  removerReceita as apiRemover,
+} from './utils/api.js'
 
 export default function App() {
-  const [receitas, setReceitas] = useState(receitasIniciais)
+  const [receitas, setReceitas] = useState([])
   const [selecionada, setSelecionada] = useState(null)
   const [busca, setBusca] = useState('')
   const [mostrarForm, setMostrarForm] = useState(false)
   const [ultimaAdicionada, setUltimaAdicionada] = useState(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState(null)
+
+  // Busca as receitas da API ao montar o componente.
+  useEffect(() => {
+    let ativo = true
+    listarReceitas()
+      .then((lista) => {
+        if (ativo) setReceitas(lista)
+      })
+      .catch((e) => {
+        if (!ativo) return
+        // Se a API estiver fora do ar, mostra o aviso e cai no JSON local.
+        setErro(
+          `Nao foi possivel conectar na API (${e.message}). Exibindo dados locais.`
+        )
+        setReceitas(receitasFallback)
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [])
 
   const receitasFiltradas = receitas.filter((r) =>
     r.titulo.toLowerCase().includes(busca.toLowerCase()) ||
     r.categoria.toLowerCase().includes(busca.toLowerCase())
   )
 
-  function adicionarReceita(nova) {
-    setReceitas((atuais) => [nova, ...atuais])
-    setUltimaAdicionada(nova)
+  // Grava a nova receita na API. Lanca erro para o formulario tratar.
+  async function adicionarReceita(nova) {
+    const salva = await apiAdicionar(nova)
+    setReceitas((atuais) => [salva, ...atuais])
+    setUltimaAdicionada(salva)
     setMostrarForm(false)
+  }
+
+  // Exclui a receita na API (DELETE) e remove da tela.
+  async function excluirReceita(id) {
+    if (!window.confirm('Tem certeza que deseja excluir esta receita?')) return
+    try {
+      await apiRemover(id)
+      setReceitas((atuais) => atuais.filter((r) => r.id !== id))
+      if (selecionada?.id === id) setSelecionada(null)
+      if (ultimaAdicionada?.id === id) setUltimaAdicionada(null)
+    } catch (e) {
+      setErro(`Falha ao excluir: ${e.message}`)
+    }
   }
 
   return (
@@ -31,7 +76,7 @@ export default function App() {
             <span className="header__logo-icon">🍰</span> Sabor &amp; Receitas
           </h1>
           <p className="header__tagline">
-            Receitas deliciosas a partir de dados JSON
+            Receitas servidas pela API (MCP → Trello)
           </p>
         </div>
       </header>
@@ -39,8 +84,10 @@ export default function App() {
       <main className="container">
         {selecionada ? (
           <RecipeDetail
-            receita={selecionada}
+            id={selecionada.id}
+            receitaInicial={selecionada}
             onVoltar={() => setSelecionada(null)}
+            onExcluir={excluirReceita}
           />
         ) : (
           <>
@@ -75,10 +122,12 @@ export default function App() {
               </div>
             </div>
 
+            {erro && <div className="alert alert--erro">⚠️ {erro}</div>}
+
             {ultimaAdicionada && (
               <div className="alert">
                 <span>
-                  Receita <strong>{ultimaAdicionada.titulo}</strong> adicionada! 🎉
+                  Receita <strong>{ultimaAdicionada.titulo}</strong> salva na API! 🎉
                 </span>
                 <div className="alert__actions">
                   <button
@@ -105,25 +154,32 @@ export default function App() {
               </div>
             )}
 
-            <div className="grid">
-              {receitasFiltradas.map((receita) => (
-                <RecipeCard
-                  key={receita.id}
-                  receita={receita}
-                  onSelecionar={() => setSelecionada(receita)}
-                />
-              ))}
-            </div>
+            {carregando ? (
+              <p className="empty">Carregando receitas da API… ⏳</p>
+            ) : (
+              <>
+                <div className="grid">
+                  {receitasFiltradas.map((receita) => (
+                    <RecipeCard
+                      key={receita.id}
+                      receita={receita}
+                      onSelecionar={() => setSelecionada(receita)}
+                      onExcluir={() => excluirReceita(receita.id)}
+                    />
+                  ))}
+                </div>
 
-            {receitasFiltradas.length === 0 && (
-              <p className="empty">Nenhuma receita encontrada 😕</p>
+                {receitasFiltradas.length === 0 && (
+                  <p className="empty">Nenhuma receita encontrada 😕</p>
+                )}
+              </>
             )}
           </>
         )}
       </main>
 
       <footer className="footer">
-        <p>Feito com ❤️ e React · Dados servidos em JSON</p>
+        <p>Feito com ❤️ e React · Dados servidos pela API (MCP → Trello)</p>
       </footer>
 
       {mostrarForm && (

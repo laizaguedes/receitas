@@ -1,9 +1,71 @@
-export default function RecipeDetail({ receita, onVoltar }) {
+import { useState, useEffect } from 'react'
+import { buscarReceita } from '../utils/api.js'
+
+export default function RecipeDetail({ id, receitaInicial, onVoltar, onExcluir }) {
+  // Comeca com o objeto vindo da lista (render instantaneo) e busca a versao
+  // fresca por id na API (GET /api/receitas/:id).
+  const [receita, setReceita] = useState(receitaInicial)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState(null)
+
+  useEffect(() => {
+    let ativo = true
+    setCarregando(true)
+    buscarReceita(id)
+      .then((r) => {
+        if (ativo) {
+          setReceita(r)
+          setErro(null)
+        }
+      })
+      .catch((e) => {
+        if (ativo) setErro(e.message)
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [id])
+
+  // Sem dado inicial e ainda carregando/erro: mostra estado simples.
+  if (!receita) {
+    return (
+      <article className="detail">
+        <button className="detail__back" type="button" onClick={onVoltar}>
+          ← Voltar
+        </button>
+        <p className="empty">
+          {carregando ? 'Carregando receita da API… ⏳' : `Erro: ${erro}`}
+        </p>
+      </article>
+    )
+  }
+
   return (
     <article className="detail">
-      <button className="detail__back" type="button" onClick={onVoltar}>
-        ← Voltar
-      </button>
+      <div className="detail__toolbar">
+        <button className="detail__back" type="button" onClick={onVoltar}>
+          ← Voltar
+        </button>
+        <div className="detail__toolbar-right">
+          {carregando && <span className="detail__syncing">atualizando…</span>}
+          <button
+            className="btn btn--danger btn--sm"
+            type="button"
+            onClick={() => onExcluir(receita.id)}
+          >
+            🗑️ Excluir
+          </button>
+        </div>
+      </div>
+
+      {erro && (
+        <div className="alert alert--erro">
+          ⚠️ Não foi possível atualizar pela API ({erro}). Exibindo dados da lista.
+        </div>
+      )}
 
       <div className="detail__hero">
         <img className="detail__image" src={receita.imagem} alt={receita.titulo} />

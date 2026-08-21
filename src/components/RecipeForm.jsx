@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { gerarReceitaIA, importarReceitaIA } from '../utils/api.js'
 
 const vazia = {
   titulo: '',
@@ -21,15 +22,83 @@ function slugify(texto) {
     .replace(/(^-|-$)/g, '')
 }
 
-export default function RecipeForm({ onAdicionar, onFechar }) {
+export default function RecipeForm({ onAdicionar, onFechar, receitaInicial }) {
   const [campos, setCampos] = useState(vazia)
   const [ingredientes, setIngredientes] = useState([''])
   const [modoPreparo, setModoPreparo] = useState([''])
   const [salvando, setSalvando] = useState(false)
   const [erroSalvar, setErroSalvar] = useState(null)
 
+  // Estado do painel de IA (gerar por tema / importar de link).
+  const [iaTema, setIaTema] = useState('')
+  const [iaUrl, setIaUrl] = useState('')
+  const [iaCarregando, setIaCarregando] = useState(null) // 'tema' | 'url' | null
+  const [iaErro, setIaErro] = useState(null)
+  const [iaAviso, setIaAviso] = useState(null)
+
+  // Se abrir já com uma receita (ex.: variação vinda do detalhe), preenche o form.
+  useEffect(() => {
+    if (receitaInicial) {
+      preencherComReceita(receitaInicial)
+      setIaAviso('Variação gerada! Revise os campos abaixo e salve. ✨')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receitaInicial])
+
   function atualizarCampo(e) {
     setCampos({ ...campos, [e.target.name]: e.target.value })
+  }
+
+  // Preenche o formulário com uma receita vinda da IA (para revisão antes de salvar).
+  function preencherComReceita(r) {
+    setCampos({
+      titulo: r.titulo ?? '',
+      descricao: r.descricao ?? '',
+      categoria: r.categoria ?? '',
+      tempoPreparo: r.tempoPreparo ?? '',
+      porcoes: r.porcoes != null ? String(r.porcoes) : '',
+      calorias: r.calorias != null ? String(r.calorias) : '',
+      dificuldade: r.dificuldade || 'Fácil',
+      imagem: r.imagem ?? '',
+      fonte: r.fonte ?? '',
+    })
+    setIngredientes(r.ingredientes?.length ? r.ingredientes : [''])
+    setModoPreparo(r.modoPreparo?.length ? r.modoPreparo : [''])
+  }
+
+  async function gerarPorTema() {
+    if (iaTema.trim().length < 2) return
+    setIaErro(null)
+    setIaAviso(null)
+    setIaCarregando('tema')
+    try {
+      const receita = await gerarReceitaIA(iaTema.trim())
+      preencherComReceita(receita)
+      setIaAviso('Receita gerada! Revise os campos abaixo e salve. ✨')
+    } catch (err) {
+      setIaErro(err.message || 'Falha ao gerar com IA.')
+    } finally {
+      setIaCarregando(null)
+    }
+  }
+
+  async function importarDeLink() {
+    if (!/^https?:\/\//i.test(iaUrl.trim())) {
+      setIaErro('Cole um link http(s) válido.')
+      return
+    }
+    setIaErro(null)
+    setIaAviso(null)
+    setIaCarregando('url')
+    try {
+      const receita = await importarReceitaIA(iaUrl.trim())
+      preencherComReceita(receita)
+      setIaAviso('Receita importada do link! Revise abaixo e salve. ✨')
+    } catch (err) {
+      setIaErro(err.message || 'Falha ao importar o link.')
+    } finally {
+      setIaCarregando(null)
+    }
   }
 
   function atualizarLista(setter, lista, i, valor) {
@@ -88,6 +157,65 @@ export default function RecipeForm({ onAdicionar, onFechar }) {
           <button className="modal__close" type="button" onClick={onFechar}>
             ✕
           </button>
+        </div>
+
+        {/* Painel de geração por IA */}
+        <div className="ia-panel">
+          <div className="ia-panel__header">
+            <span className="ia-panel__title">✨ Gerar com IA</span>
+            <span className="ia-panel__hint">
+              descreva um tema ou cole um link — a IA preenche o formulário
+            </span>
+          </div>
+
+          <div className="ia-panel__row">
+            <input
+              className="form__input"
+              value={iaTema}
+              onChange={(e) => setIaTema(e.target.value)}
+              placeholder='Ex.: "sobremesa de chocolate low carb"'
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  gerarPorTema()
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={gerarPorTema}
+              disabled={iaCarregando !== null}
+            >
+              {iaCarregando === 'tema' ? 'Gerando…' : 'Gerar'}
+            </button>
+          </div>
+
+          <div className="ia-panel__row">
+            <input
+              className="form__input"
+              value={iaUrl}
+              onChange={(e) => setIaUrl(e.target.value)}
+              placeholder="Ou cole o link de uma receita (https://...)"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  importarDeLink()
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={importarDeLink}
+              disabled={iaCarregando !== null}
+            >
+              {iaCarregando === 'url' ? 'Importando…' : 'Importar'}
+            </button>
+          </div>
+
+          {iaAviso && <div className="ia-panel__msg ia-panel__msg--ok">{iaAviso}</div>}
+          {iaErro && <div className="ia-panel__msg ia-panel__msg--erro">⚠️ {iaErro}</div>}
         </div>
 
         <form className="form" onSubmit={enviar}>

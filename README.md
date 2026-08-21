@@ -130,24 +130,163 @@ original.
 
 ---
 
-## 🤖 Próximos passos — Geração automática por IA
+## 🤖 Geração automática por IA (Google Gemini) — ✅ implementado
 
-O próximo grande passo do projeto é a **geração automática de receitas feita por
-Inteligência Artificial**. Em vez de preencher o JSON manualmente, a ideia é que
-a própria IA monte a receita completa e no formato certo.
+A geração automática de receitas por IA está **implementada** usando a **Google
+Gemini API**. Toda a chamada de IA acontece no **back-end** (`receitas-api`), então
+a chave (`GEMINI_API_KEY`) **nunca vai para o navegador**. A IA devolve o JSON no
+mesmo formato do projeto — ela é só mais uma "fonte" de receitas, ao lado do
+formulário manual.
 
-Funcionalidades planejadas:
+> 📄 **Guia visual (PDF):** um passo a passo ilustrado, em formato de "receita de
+> cozinha", está em
+> [`docs/integracao-ia-passo-a-passo.pdf`](docs/integracao-ia-passo-a-passo.pdf).
 
-- **Gerar receita a partir de um tema ou ingrediente** — o usuário digita algo
-  como _"sobremesa de chocolate low carb"_ e a IA devolve o JSON completo
-  (título, ingredientes, modo de preparo, calorias estimadas).
-- **Importar de um link** — colar a URL de uma receita e a IA extrai e organiza
-  os dados automaticamente no formato do projeto.
-- **Geração de imagem** — criar uma imagem ilustrativa do prato quando não
-  houver foto disponível.
-- **Sugestões inteligentes** — variações da receita, substituições de
-  ingredientes e ajustes de porções feitos pela IA.
+### O que dá pra fazer
 
-> 💡 O JSON gerado pela IA seguirá exatamente o mesmo formato já usado hoje, o
-> que torna a integração natural: a IA passa a ser apenas mais uma "fonte" de
-> receitas, ao lado do formulário manual.
+- **Gerar por tema/ingrediente** — no formulário "➕ Adicionar receita", painel
+  _"✨ Gerar com IA"_: digite algo como _"sobremesa de chocolate low carb"_ e a IA
+  preenche título, ingredientes, modo de preparo, calorias estimadas, etc. Você
+  **revisa e edita** antes de salvar.
+- **Importar de um link** — cole a URL de uma receita no mesmo painel; o servidor
+  baixa a página e a IA organiza os dados no formato do projeto (a URL vira a fonte).
+- **Imagem por palavra-chave** — a IA sugere uma palavra-chave e o servidor monta a
+  URL de uma **foto real** (LoremFlickr). Obs.: a Gemini API, neste fluxo, **não
+  gera** imagens do zero — usa foto de banco escolhida pela palavra-chave.
+- **Variações inteligentes** — na tela de detalhe, painel _"✨ Variações com IA"_:
+  botões rápidos (low carb, sem lactose, dobrar porções, vegana) ou uma instrução
+  livre. A variação abre o formulário pré-preenchido para você revisar e salvar.
+
+### Como ligar (chave gratuita)
+
+1. Crie uma chave grátis no **Google AI Studio**:
+   https://aistudio.google.com/app/apikey
+2. Cole no `.env` da **receitas-api**:
+
+   ```bash
+   GEMINI_API_KEY=sua_chave_aqui
+   # opcional: GEMINI_MODEL=gemini-2.5-flash
+   ```
+
+3. Reinicie a `receitas-api`. Sem a chave, as rotas `/api/ia/*` respondem `503`
+   com uma mensagem explicando o que fazer (o resto do site continua funcionando).
+
+### Endpoints de IA (na `receitas-api`)
+
+| Rota | Corpo | Retorno |
+|---|---|---|
+| `POST /api/ia/gerar` | `{ tema }` | `{ receita }` (não salva) |
+| `POST /api/ia/importar` | `{ url }` | `{ receita }` (não salva) |
+| `POST /api/ia/variar` | `{ receita, instrucao }` | `{ receita }` (não salva) |
+
+As receitas geradas **não são salvas automaticamente** — o fluxo é: IA gera →
+você revisa no formulário → salva via `POST /api/receitas` (que grava pelo MCP).
+Lógica da IA em [`receitas-api/lib/gemini.ts`](../receitas-api/lib/gemini.ts);
+acesso a partir do frontend em [`src/utils/api.js`](src/utils/api.js)
+(`gerarReceitaIA`, `importarReceitaIA`, `variarReceitaIA`).
+
+---
+
+## 🛠️ Passo a passo da implementação (como foi feito)
+
+Um guia para reproduzir a integração com IA do zero. A regra de ouro é:
+**a chave de IA só existe no servidor** (`receitas-api`) — o navegador nunca a vê.
+
+```
+Frontend (React) ──HTTP──▶ receitas-api (Next.js) ──▶ Google Gemini
+   painel de IA            rotas /api/ia/*              (a chave mora aqui)
+```
+
+### 1. Criar a chave da IA (grátis)
+
+Gere a chave no Google AI Studio: https://aistudio.google.com/app/apikey
+
+### 2. Instalar o SDK do Gemini na API
+
+Na pasta **`receitas-api`**:
+
+```bash
+npm install @google/genai
+```
+
+### 3. Guardar a chave no `.env` da API
+
+No arquivo `.env` da **`receitas-api`** (que é ignorado pelo Git):
+
+```bash
+GEMINI_API_KEY=sua_chave_aqui
+# opcional: GEMINI_MODEL=gemini-2.5-flash
+```
+
+> Documente a variável também no `.env.example` (sem o valor), para quem clonar
+> o projeto saber que precisa dela.
+
+### 4. Criar a camada de IA no servidor (`lib/gemini.ts`)
+
+É onde toda chamada ao Gemini acontece. Pontos-chave:
+
+- Ler `process.env.GEMINI_API_KEY` e criar o cliente: `new GoogleGenAI({ apiKey })`.
+  Se a chave faltar, lançar um erro claro (as rotas transformam em `503`).
+- Definir um **`responseSchema`** (formato JSON da receita) e chamar
+  `ai.models.generateContent({ model, contents, config: { responseSchema, responseMimeType: "application/json", systemInstruction } })`.
+  Isso **força** a IA a devolver o JSON no formato certo.
+- Montar `id` (slug do título) e `imagem` **no servidor**, não confiando na IA
+  para esses campos. A imagem vem de uma foto real por palavra-chave (LoremFlickr).
+- Exportar 3 funções: `gerarPorTema(tema)`, `importarDeUrl(url)` (baixa a página e
+  a IA organiza) e `variarReceita(receita, instrucao)`.
+
+### 5. Criar as rotas HTTP (`app/api/ia/*`)
+
+Uma rota por operação, cada uma valida a entrada e chama a função do `lib/gemini.ts`:
+
+- `app/api/ia/gerar/route.ts` → `POST { tema }`
+- `app/api/ia/importar/route.ts` → `POST { url }`
+- `app/api/ia/variar/route.ts` → `POST { receita, instrucao }`
+
+Todas devolvem `{ receita }` (ainda **não salva**) e usam `runtime = "nodejs"`.
+
+### 6. Expor as chamadas no frontend (`src/utils/api.js`)
+
+Adicionar funções que fazem `fetch` para as rotas acima — o front **nunca** fala
+com o Gemini direto, só com a sua API:
+
+```js
+export async function gerarReceitaIA(tema) {
+  const res = await fetch(`${BASE_URL}/api/ia/gerar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tema }),
+  })
+  const dados = await tratar(res)
+  return dados.receita
+}
+// idem para importarReceitaIA(url) e variarReceitaIA(receita, instrucao)
+```
+
+### 7. Ligar na interface (React)
+
+- No **formulário** ([`RecipeForm.jsx`](src/components/RecipeForm.jsx)): um painel
+  "✨ Gerar com IA" com campo de tema e de link. Ao receber a receita, uma função
+  `preencherComReceita()` popula os campos do formulário para **revisão**.
+- No **detalhe** ([`RecipeDetail.jsx`](src/components/RecipeDetail.jsx)): um painel
+  "✨ Variações com IA" (botões rápidos + instrução livre) que gera uma nova versão
+  e abre o formulário pré-preenchido.
+- **Nada é salvo sozinho:** o usuário confere e clica em salvar, que aí sim faz o
+  `POST /api/receitas`.
+
+### 8. Testar
+
+```bash
+# 1) API (porta 3001)
+cd ../receitas-api && npm run dev
+# 2) Frontend (porta 5173)
+cd ../receitas && npm run dev
+```
+
+Abra o site → **➕ Adicionar receita** → digite um tema em "✨ Gerar com IA" →
+**Gerar**. Sem a chave configurada, o painel mostra um aviso explicando que falta
+a `GEMINI_API_KEY` (retorno `503` da API).
+
+> 💡 **Por que a chave fica no servidor?** Se ela estivesse no código do frontend,
+> qualquer pessoa veria a chave no navegador e poderia usá-la (gastando a sua
+> cota). Mantendo a IA na `receitas-api`, o segredo nunca sai do servidor.

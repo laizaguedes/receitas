@@ -47,3 +47,38 @@ export async function removerReceita(id) {
   })
   return tratar(res)
 }
+
+// ---- Geração por IA (Gemini) — a chamada real acontece no servidor. ----
+
+/** POST /api/ia/gerar — gera uma receita a partir de um tema. Retorna a receita (não salva). */
+export async function gerarReceitaIA(tema) {
+  const res = await fetch(`${BASE_URL}/api/ia/gerar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tema }),
+  })
+  const dados = await tratar(res)
+  return dados.receita
+}
+
+/** POST /api/ia/importar — extrai uma receita a partir de uma URL. Retorna a receita (não salva). */
+export async function importarReceitaIA(url) {
+  const res = await fetch(`${BASE_URL}/api/ia/importar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  const dados = await tratar(res)
+  return dados.receita
+}
+
+/** POST /api/ia/variar — gera uma variação de uma receita. Retorna a nova receita (não salva). */
+export async function variarReceitaIA(receita, instrucao) {
+  const res = await fetch(`${BASE_URL}/api/ia/variar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ receita, instrucao }),
+  })
+  const dados = await tratar(res)
+  return dados.receita
+}

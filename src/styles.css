@@ -586,3 +586,100 @@ button {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ---------- Painel de geração por IA (no formulário) ---------- */
+.ia-panel {
+  margin: 0 1.5rem;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(135deg, #fef6f0, #fdeee2);
+  border: 1px solid var(--accent-soft);
+  border-radius: 12px;
+}
+.ia-panel__header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+.ia-panel__title {
+  font-weight: 700;
+  color: var(--accent);
+}
+.ia-panel__hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.ia-panel__row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.ia-panel__row .form__input {
+  flex: 1;
+}
+.ia-panel__row .btn {
+  white-space: nowrap;
+}
+.ia-panel__msg {
+  font-size: 0.85rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  margin-top: 0.3rem;
+}
+.ia-panel__msg--ok {
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #067647;
+}
+.ia-panel__msg--erro {
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+}
+
+/* ---------- Painel de variações com IA (no detalhe) ---------- */
+.ia-variar {
+  margin: 0 1.5rem 1.5rem;
+  padding: 1.2rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.ia-variar__hint {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ia-variar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.ia-variar__chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.ia-variar__chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.ia-variar__chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ia-variar__row {
+  display: flex;
+  gap: 0.5rem;
+}
+.ia-variar__row .form__input {
+  flex: 1;
+}
+.ia-variar__row .btn {
+  white-space: nowrap;
+}

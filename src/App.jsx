@@ -15,6 +15,7 @@ export default function App() {
   const [selecionada, setSelecionada] = useState(null)
   const [busca, setBusca] = useState('')
   const [mostrarForm, setMostrarForm] = useState(false)
+  const [formInicial, setFormInicial] = useState(null)
   const [ultimaAdicionada, setUltimaAdicionada] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
@@ -53,6 +54,18 @@ export default function App() {
     setReceitas((atuais) => [salva, ...atuais])
     setUltimaAdicionada(salva)
     setMostrarForm(false)
+    setFormInicial(null)
+  }
+
+  // Abre o formulario (vazio ou pre-preenchido com uma receita, ex.: variacao da IA).
+  function abrirFormulario(inicial = null) {
+    setFormInicial(inicial)
+    setMostrarForm(true)
+  }
+
+  function fecharFormulario() {
+    setMostrarForm(false)
+    setFormInicial(null)
   }
 
   // Exclui a receita na API (DELETE) e remove da tela.
@@ -88,6 +101,7 @@ export default function App() {
             receitaInicial={selecionada}
             onVoltar={() => setSelecionada(null)}
             onExcluir={excluirReceita}
+            onCriarVariacao={(nova) => abrirFormulario(nova)}
           />
         ) : (
           <>
@@ -107,7 +121,7 @@ export default function App() {
                 <button
                   className="btn btn--primary"
                   type="button"
-                  onClick={() => setMostrarForm(true)}
+                  onClick={() => abrirFormulario(null)}
                 >
                   ➕ Adicionar receita
                 </button>
@@ -185,7 +199,8 @@ export default function App() {
       {mostrarForm && (
         <RecipeForm
           onAdicionar={adicionarReceita}
-          onFechar={() => setMostrarForm(false)}
+          onFechar={fecharFormulario}
+          receitaInicial={formInicial}
         />
       )}
     </div>

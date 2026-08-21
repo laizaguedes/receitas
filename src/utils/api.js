@@ -82,3 +82,16 @@ export async function variarReceitaIA(receita, instrucao) {
   const dados = await tratar(res)
   return dados.receita
 }
+
+/**
+ * POST /api/ia/cardapio — fluxo "perguntar-ou-responder".
+ * Retorna { tipo: 'perguntas' | 'cardapio', aviso, perguntas, cardapio }.
+ */
+export async function gerarCardapioIA(perfil, rodada = 1) {
+  const res = await fetch(`${BASE_URL}/api/ia/cardapio`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ perfil, rodada }),
+  })
+  return tratar(res)
+}

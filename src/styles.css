@@ -683,3 +683,111 @@ button {
 .ia-variar__row .btn {
   white-space: nowrap;
 }
+
+/* ---------- Gerar cardápio (MealPlanner) ---------- */
+.modal__box--wide { max-width: 760px; }
+
+.planner { padding: 0 0 .5rem; }
+.planner__disclaimer {
+  margin: 0;
+  padding: .8rem 1.5rem;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: .85rem;
+  border-bottom: 1px solid var(--border);
+}
+.planner__intro {
+  color: var(--muted);
+  margin: 0 0 .3rem;
+}
+.planner__aviso {
+  margin: 1rem 0 0;
+  padding: .8rem 1rem;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+/* Cardápio pronto */
+.cardapio { padding: 1.5rem; }
+.cardapio__titulo {
+  margin: 0 0 .3rem;
+  font-size: 1.4rem;
+}
+.cardapio__resumo {
+  margin: 0 0 1.3rem;
+  color: var(--muted);
+}
+.cardapio__dias {
+  display: grid;
+  gap: 1rem;
+}
+.cardapio__dia {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cardapio__dia-nome {
+  margin: 0;
+  padding: .7rem 1rem;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1rem;
+}
+.cardapio__refeicoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.refeicao {
+  display: flex;
+  gap: .9rem;
+  padding: .8rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.refeicao:first-child { border-top: none; }
+.refeicao__tipo {
+  flex: 0 0 6.5rem;
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--accent);
+  padding-top: .15rem;
+}
+.refeicao__corpo { display: flex; flex-direction: column; gap: .2rem; }
+.refeicao__nome {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.refeicao__link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.refeicao__desc { font-size: .88rem; color: var(--muted); }
+.refeicao__badge {
+  font-size: .68rem;
+  font-weight: 700;
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.refeicao__badge.is-trello { background: var(--accent-soft); color: var(--accent); }
+.refeicao__badge.is-sugestao { background: #e7f0e0; color: #4d7c3f; }
+
+@media (max-width: 560px) {
+  .refeicao { flex-direction: column; gap: .3rem; }
+  .refeicao__tipo { flex-basis: auto; }
+}

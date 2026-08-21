@@ -156,6 +156,12 @@ formulário manual.
 - **Variações inteligentes** — na tela de detalhe, painel _"✨ Variações com IA"_:
   botões rápidos (low carb, sem lactose, dobrar porções, vegana) ou uma instrução
   livre. A variação abre o formulário pré-preenchido para você revisar e salvar.
+- **Gerar cardápio** — botão _"🍽️ Gerar cardápio"_: um assistente pergunta seu
+  perfil (idade, peso, altura, objetivo, restrições) e, **se a IA achar que precisa
+  de mais dados, ela pergunta** (fluxo "perguntar-ou-responder"). O cardápio usa as
+  **suas receitas do Trello** (referenciadas por id, com selo _📌 do seu Trello_) e
+  complementa com **sugestões de fora**. É só uma sugestão, com aviso de que **não
+  substitui um nutricionista**; o perfil **não é salvo** (usado só na hora).
 
 ### Como ligar (chave gratuita)
 
@@ -178,12 +184,16 @@ formulário manual.
 | `POST /api/ia/gerar` | `{ tema }` | `{ receita }` (não salva) |
 | `POST /api/ia/importar` | `{ url }` | `{ receita }` (não salva) |
 | `POST /api/ia/variar` | `{ receita, instrucao }` | `{ receita }` (não salva) |
+| `POST /api/ia/cardapio` | `{ perfil, rodada }` | `{ tipo: "perguntas" \| "cardapio", ... }` |
 
 As receitas geradas **não são salvas automaticamente** — o fluxo é: IA gera →
 você revisa no formulário → salva via `POST /api/receitas` (que grava pelo MCP).
 Lógica da IA em [`receitas-api/lib/gemini.ts`](../receitas-api/lib/gemini.ts);
 acesso a partir do frontend em [`src/utils/api.js`](src/utils/api.js)
-(`gerarReceitaIA`, `importarReceitaIA`, `variarReceitaIA`).
+(`gerarReceitaIA`, `importarReceitaIA`, `variarReceitaIA`, `gerarCardapioIA`).
+
+O `/api/ia/cardapio` é o único que **lê o Trello** (via MCP `listar_receitas`) para
+compor o cardápio — bom exemplo de a IA usar seus dados reais como contexto.
 
 ---
 

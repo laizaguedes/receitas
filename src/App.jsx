@@ -3,6 +3,7 @@ import receitasFallback from './data/receitas.json'
 import RecipeCard from './components/RecipeCard.jsx'
 import RecipeDetail from './components/RecipeDetail.jsx'
 import RecipeForm from './components/RecipeForm.jsx'
+import MealPlanner from './components/MealPlanner.jsx'
 import { baixarJSON } from './utils/download.js'
 import {
   listarReceitas,
@@ -16,6 +17,7 @@ export default function App() {
   const [busca, setBusca] = useState('')
   const [mostrarForm, setMostrarForm] = useState(false)
   const [formInicial, setFormInicial] = useState(null)
+  const [mostrarCardapio, setMostrarCardapio] = useState(false)
   const [ultimaAdicionada, setUltimaAdicionada] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
@@ -128,6 +130,13 @@ export default function App() {
                 <button
                   className="btn btn--ghost"
                   type="button"
+                  onClick={() => setMostrarCardapio(true)}
+                >
+                  🍽️ Gerar cardápio
+                </button>
+                <button
+                  className="btn btn--ghost"
+                  type="button"
                   title="Baixar todas as receitas em JSON"
                   onClick={() => baixarJSON(receitas, 'receitas.json')}
                 >
@@ -201,6 +210,19 @@ export default function App() {
           onAdicionar={adicionarReceita}
           onFechar={fecharFormulario}
           receitaInicial={formInicial}
+        />
+      )}
+
+      {mostrarCardapio && (
+        <MealPlanner
+          onFechar={() => setMostrarCardapio(false)}
+          onVerReceita={(id) => {
+            const r = receitas.find((x) => x.id === id)
+            if (r) {
+              setSelecionada(r)
+              setMostrarCardapio(false)
+            }
+          }}
         />
       )}
     </div>
